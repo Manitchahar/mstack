@@ -1,25 +1,24 @@
 # mstack
 
-A lean, zero-overlap set of **7 agent skills** and **5 standing rules** for **T3 Code**, **Claude Code**, **Codex**, and **Antigravity**.
+A set of **7 agent skills** and **5 standing rules** for **T3 Code**, **Claude Code**, **Codex**, and **Antigravity**.
 
-Built following modern agent-harness best practices:
-- **Short global rules, hard guardrails:** Keep `CLAUDE.md` / `AGENTS.md` strictly to non-discoverable constraints, and back merge safety with deterministic deny rules/hooks instead of prompt essays.
-- **Zero sibling hijacking:** 7 non-overlapping skills instead of 50+ competing prompts.
-- **Explicit triggers for heavy workflows:** `full-stop`, `council`, and `oss-hunt` set `disable-model-invocation: true` so agents never spin up 3 flagship models or open PRs accidentally.
+Invoke `full-stop`, `council`, and `oss-hunt` explicitly. Claude Code uses `disable-model-invocation: true` and Codex uses `policy.allow_implicit_invocation: false` in each skill's `agents/openai.yaml`. For example, use `/council` in Claude Code and `$council` in Codex. Other clients may handle discovery differently.
 
 ## Skills
 
 | Skill | Trigger | What it does |
 | :--- | :--- | :--- |
 | **`file-pr`** | *"file / open a PR"* | Writes concise, why-first PRs following the target repo's conventions and AI-disclosure policy. |
-| **`babysit-pr`** | *"babysit / watch PR"* | Watches CI & review comments via T3's `watch_pull_request` (or bundled `scripts/pr-wait`) without polling loops. |
+| **`babysit-pr`** | *"babysit / watch PR"* | Watches CI and review comments via T3's native watcher or the bundled polling script. |
 | **`full-stop`** | `/full-stop` *(manual)* | End-to-end prove → review → open PR → babysit to green CI. **Never merges.** |
-| **`council`** | `/council` *(manual)* | 3-provider parallel adversarial review checking correctness + blast radius; **only runtime-proven findings survive**. |
+| **`council`** | `/council` *(manual)* | Three independent reviewers check the change and affected callers. Blockers need a concrete failure trace or runnable reproduction. |
 | **`oss-hunt`** | `/oss-hunt` *(manual)* | Finds CPU-testable, unclaimed, high-signal open issues in `vLLM`, `SGLang`, `LMDeploy`, `Cline`, `ADK`, or custom repos with duplicate-PR & policy due diligence. |
 | **`roast-check`** | Drafting posts / READMEs | Fact-checks public claims against real code/benchmarks (*"how would engineers roast this?"*), strips AI slop, and outputs a draft only. |
 | **`lab-check`** | Reviewing `.ipynb` / benches | Audits Colab/inference notebooks against native benchmark validity checks, renders visual delta vs. prior labs, and drills interview questions. |
 
 ## Install
+
+The installers link skills only. They leave existing links to this checkout alone. They preserve other paths, install the remaining skills and exit with an error listing conflicts. To switch checkouts or update a Windows `-Copy` install, review and move your existing copies to a backup location first. Reopen the client after installing or changing invocation policies.
 
 ### Windows (PowerShell)
 Creates directory junctions (no admin required) across `~/.agents/skills`, `~/.claude/skills`, `~/.codex/skills`, `~/.gemini/antigravity/skills`, and any T3 Antigravity provider configs:
@@ -39,7 +38,7 @@ bash ./mstack/scripts/install.sh
 
 See [`rules/standing-directions.md`](rules/standing-directions.md) for the 5 minimal global rules.
 
-For hard merge protection in Claude Code (`~/.claude/settings.json`), pair `full-stop` with deny rules:
+These optional Claude Code rules in `~/.claude/settings.json` block selected shell commands. Use repository branch protection to enforce merge restrictions across clients.
 
 ```json
 {
@@ -52,6 +51,12 @@ For hard merge protection in Claude Code (`~/.claude/settings.json`), pair `full
   }
 }
 ```
+
+## Local checks
+
+Run `python -B -m unittest discover -s tests -v`. Installer tests use disposable profiles and skip unsupported operating systems. The watcher tests replay GitHub responses offline.
+
+Outside T3, `pr-wait` defaults to `ready` and checks the PR head, CI, approvals, threads and merge state. A repository needs no review bot. When Greptile or Macroscope is present, a failed check or stale review blocks readiness. Missing checks after five polls return an unknown result. Use `--until green` for the CI condition alone.
 
 ## Credits
 

@@ -10,16 +10,16 @@ Progress and errors that do not end the run go to stderr.
 
 --until
   green       required checks passed on the current head (every CI check when
-              the base branch requires none)
-  ready      green, Greptile or Macroscope reviewed the current head, and no
-              review thread is unresolved (default)
+              the base branch requires none), including active review checks
+  ready      green, clean merge state, no pending approvals or unresolved
+              threads. Repos without a review bot are supported (default)
   any-change  stop after the first poll that prints an event
 
 Exit codes
   0  the --until condition is met, or the PR merged
-  1  the condition cannot be met without action: a required check failed, the
-     branch conflicts with its base, the PR closed, `ready` is blocked by
-     unresolved threads or a BEHIND branch, or GitHub stayed unreachable
+  1  failed or missing checks, conflict, closed PR, unavailable GitHub,
+     or unconfirmed readiness (draft, stale review, missing history,
+     unresolved threads, pending approvals or non-clean merge state)
   2  bad arguments, unknown PR, or another pr-wait already watches this PR
 
 Events
@@ -87,7 +87,7 @@ query($owner: String!, $name: String!, $number: Int!) {
   viewer { login }
   repository(owner: $owner, name: $name) {
     pullRequest(number: $number) {
-      url state headRefOid baseRefName mergeStateStatus
+      url state headRefOid baseRefName mergeStateStatus isDraft reviewDecision
       author { login }
       baseRef { target { oid } }
       comments(last: 100) { nodes { id url body author { login __typename } } }
@@ -95,6 +95,7 @@ query($owner: String!, $name: String!, $number: Int!) {
         nodes { id url state body commit { oid } author { login __typename } }
       }
       reviewThreads(last: 100) {
+        pageInfo { hasPreviousPage }
         nodes {
           isResolved path line
           comments(first: 100) { nodes { id url body author { login __typename } } }
@@ -266,7 +267,9 @@ class Watcher:
         self.printed: set[str] = set()
         self.events = 0
         self.required: set[str] | None = None
-        self.prev_snapshot: list[tuple[str, str]] | None = None
+        self.prev_snapshot: tuple[str, list[tuple[str, str]]] | None = None
+        self.base: str | None = None
+        self.missing_polls = 0
         self.pr_files: dict[str, set[str]] = {}
 
     def load(self) -> Json | None:
@@ -357,12 +360,22 @@ class Watcher:
             self.finish(1, [f"closed without merging: {pr['url']}"])
 
         base = pr["baseRefName"]
-        if self.required is None:
+        if self.required is None or self.base != base:
+            self.base = base
             self.required = required_checks(self.repo, base)
+            self.prev_snapshot = None
             gate = ", ".join(sorted(self.required)) or "none set, so every CI check gates"
             log(f"watching {self.repo}#{self.pr} until {self.until}; required checks: {gate}")
         checks = self.fetch_checks()
         head = pr["headRefOid"]
+        # gh pr checks resolves by PR number. Don't attach another head's
+        # checks to this one if a push or retarget raced the two requests.
+        current = self.fetch_pr()
+        if (current["state"] != "OPEN" or current["headRefOid"] != head
+                or current["baseRefName"] != base or current.get("baseRef") != pr.get("baseRef")):
+            self.prev_snapshot = None
+            return
+        pr = current
         short = head[:7]
         mine = {who(pr)[0], pr["viewer"]}
         comments = pr["comments"]["nodes"]
@@ -373,7 +386,7 @@ class Watcher:
         # Required checks. With no required checks configured, every CI check
         # gates except the review bots' own checks.
         gate = self.required or {name for name in checks if not bot_name(name)}
-        label = "required check" if self.required else "check"
+        gate = gate | {name for name in checks if bot_name(name) in GATING_BOTS}
 
         def bucket(name: str) -> str:
             return checks[name]["bucket"] if name in checks else "pending"
@@ -381,15 +394,20 @@ class Watcher:
         fail_lines: list[str] = []
         for name in sorted(gate):
             if bucket(name) in FAILED:
+                label = "required check" if name in self.required else "check"
                 link = checks[name]["link"]
                 fail_lines.append(f"{label} failed: {name} {link}")
                 self.emit(f"fail:{head}:{name}:{link}", fail_lines[-1])
         watched = {name: c for name, c in checks.items() if bot_name(name) not in ADVISORY_BOTS}
-        gate_done = bool(gate) and all(bucket(n) != "pending" for n in gate)
+        gate_done = bool(gate) and all(bucket(n) in ("pass", "skipping") for n in gate)
         all_done = gate_done and all(c["bucket"] != "pending" for c in watched.values())
         # Checks appear a few seconds after a push. Two identical polls in a row
         # guard against calling a half-registered set of checks finished.
-        snapshot = sorted((name, c["bucket"]) for name, c in watched.items())
+        snapshot = (head, sorted((name, c["bucket"]) for name, c in watched.items()))
+        missing = self.required - checks.keys()
+        if self.prev_snapshot is None or self.prev_snapshot[0] != head:
+            self.missing_polls = 0
+        self.missing_polls = self.missing_polls + 1 if missing or not gate else 0
         stable = snapshot == self.prev_snapshot
         self.prev_snapshot = snapshot
         green = gate_done and stable and not fail_lines
@@ -424,7 +442,7 @@ class Watcher:
         # finish. Otherwise it is done once it reviews the head commit or its
         # summary names the head.
         bot_status: dict[str, str] = {}
-        reviewed: list[str] = []
+        pending_reviews: list[str] = []
         for bot in GATING_BOTS + ADVISORY_BOTS:
             own_checks = {name: c for name, c in checks.items() if bot_name(name) == bot}
             summaries = [c for c in comments if bot_name(who(c)[0]) == bot]
@@ -435,6 +453,8 @@ class Watcher:
             else:
                 done = on_head or any(short in s["body"] for s in summaries)
             seen = bool(own_checks or summaries or own_reviews)
+            if bot in GATING_BOTS and seen and not done:
+                pending_reviews.append(bot)
             if bot in ADVISORY_BOTS and own_checks:
                 desc = next(iter(own_checks.values()))
                 bot_status[bot] = f"{bot} {desc['description'] or desc['bucket']} (advisory)"
@@ -443,8 +463,6 @@ class Watcher:
             key = f"bot:{bot}:{head}"
             was_done = key in self.reported
             if done:
-                if bot in GATING_BOTS:
-                    reviewed.append(bot)
                 failed = [name for name, c in own_checks.items() if c["bucket"] in FAILED]
                 detail = "; ".join(filter(None, [
                     next((v for v in map(verdict, (s["body"] for s in summaries)) if v), ""),
@@ -494,7 +512,7 @@ class Watcher:
             if self.required
             else "",
             ", ".join(bot_status[b] for b in GATING_BOTS + ADVISORY_BOTS if b in bot_status)
-            or "no Greptile or Macroscope yet",
+            or "no review bot observed",
             f"{len(unresolved)} unresolved threads",
             f"merge state {merge_state}",
         ]
@@ -511,12 +529,24 @@ class Watcher:
             if green and self.until == "green":
                 self.reported.add(checks_key)
                 self.finish(0, [f"green on {short}: {summary}{self.behind(base, base_oid, head)}"])
-            # ready waits for Greptile or Macroscope, never for CodeRabbit.
-            if green and reviewed:
+            if self.missing_polls >= 5:
+                names = ", ".join(sorted(missing)) or "all gating checks"
+                self.finish(1, [f"missing on {short}: {names}; CI status unknown"])
+            if green and self.until == "ready":
+                if pr["isDraft"]:
+                    self.finish(1, ["PR is a draft"])
+                if pr["reviewThreads"]["pageInfo"]["hasPreviousPage"]:
+                    self.finish(1, ["review history incomplete; inspect older threads"])
                 if unresolved:
                     self.finish(1, [f"blocked by {len(unresolved)} unresolved threads on {short}: {' '.join(unresolved)}"])
                 if merge_state == "BEHIND":
                     self.finish(1, [behind_line])
+                if pr["reviewDecision"] in ("CHANGES_REQUESTED", "REVIEW_REQUIRED"):
+                    self.finish(1, [f"review blocked: {pr['reviewDecision']}"])
+                if pending_reviews:
+                    self.finish(1, [f"no current review on {short} from {', '.join(pending_reviews)}"])
+                if merge_state != "CLEAN":
+                    self.finish(1, [f"merge readiness unconfirmed: {merge_state}"])
                 self.reported.add(checks_key)
                 self.finish(0, [f"ready on {short}: {summary}{self.behind(base, base_oid, head)}"])
         if all_done and (stable or self.baseline):
