@@ -25,29 +25,40 @@ if (Test-Path $T3AgyRoot) {
   }
 }
 
-$SkillDirs = Get-ChildItem -Path $SkillsSrc -Directory
+$SkillDirs = Get-ChildItem -LiteralPath $SkillsSrc -Directory
+$conflicts = 0
 Write-Host "Installing $($SkillDirs.Count) mstack skills from $SkillsSrc" -ForegroundColor Cyan
 
 foreach ($t in $Targets) {
-  New-Item -ItemType Directory -Force -Path $t | Out-Null
+  [IO.Directory]::CreateDirectory($t) | Out-Null
   foreach ($s in $SkillDirs) {
     $dest = Join-Path $t $s.Name
-    if (Test-Path -LiteralPath $dest) {
-      $item = Get-Item -LiteralPath $dest -Force
-      if ($item.LinkType) {
-        cmd /c rmdir "$dest" | Out-Null
-      } else {
-        Remove-Item -LiteralPath $dest -Recurse -Force
-      }
+    $item = Get-Item -LiteralPath $dest -Force -ErrorAction SilentlyContinue
+    if ($item) {
+      if (!$Copy -and $item.LinkType -and $item.Target -contains $s.FullName) { continue }
+      Write-Warning "Preserving existing skill at $dest"
+      $conflicts++
+      continue
     }
     if ($Copy) {
-      Copy-Item -Path $s.FullName -Destination $dest -Recurse -Force
+      # Directory.Move fails if another installer has claimed the destination.
+      $stage = Join-Path $t (".mstack-" + [guid]::NewGuid().ToString("N"))
+      New-Item -ItemType Directory -Path $stage | Out-Null
+      try {
+        Copy-Item -LiteralPath $s.FullName -Destination $stage -Recurse
+        [IO.Directory]::Move((Join-Path $stage $s.Name), $dest)
+      } finally {
+        if ((Resolve-Path -LiteralPath $stage).Path -eq [IO.Path]::GetFullPath($stage) -and
+            (Split-Path $stage -Parent) -eq $t -and !(Get-Item -Force -LiteralPath $stage).LinkType) {
+          Remove-Item -LiteralPath $stage -Recurse -Force
+        }
+      }
     } else {
       # Directory junction works on Windows without admin privileges
-      cmd /c mklink /J "$dest" "$($s.FullName)" | Out-Null
+      New-Item -ItemType Junction -Path $dest -Target $s.FullName | Out-Null
     }
   }
-  Write-Host "  Linked -> $t" -ForegroundColor Green
 }
 
+if ($conflicts) { throw "Skipped $conflicts existing paths. Review the warnings above." }
 Write-Host "`nDone! Installed skills: $($SkillDirs.Name -join ', ')" -ForegroundColor Cyan

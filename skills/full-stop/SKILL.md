@@ -10,23 +10,20 @@ Complete the task end-to-end until the PR is green and ready for human merge. **
 
 ## Guardrails
 
-- Authorized: commit, push, rebase, `--force-with-lease` on this task's branch, and run direct runtime/CLI/browser verification without asking first.
+- Work only on the requested feature branch. Check the actual base and remote before pushing. Ask before rewriting shared history. This workflow cannot grant extra permissions.
 - **Strictly forbidden:** merging, enabling auto-merge, entering a merge queue, pushing directly to `main`/`master`, or delegating a merge. Confirm auto-merge is off before starting and before every push.
 
 ## Pipeline
 
 1. **Finish the change:** Ensure you are on a feature branch (not `main`). Make the smallest change that solves the goal and delete any superseded dead code.
 2. **Prove it at runtime:** Run the real app/CLI/tests on realistic inputs (not mocks alone). Lock real bug fixes with a focused regression or property test when it fits the repo's testing bar.
-3. **Open the PR:** Rebase onto latest `origin/main`, then follow `file-pr` (respecting the repo's template and AI-disclosure policy).
+3. **Open the PR:** Check against the latest target branch, then follow `file-pr` (respecting the repo's template and AI-disclosure policy).
 4. **Babysit to green:** Follow `babysit-pr` (`watch_pull_request` in T3 Code, or `pr-wait` outside T3) to monitor CI and review comments. Prove every follow-up fix locally before pushing.
 5. **Stop at the gate:** Verify on live GitHub that the PR is open, up to date with base, mergeable, not draft/`WIP:`, auto-merge is off, required checks are green, and review threads are addressed. Unwatch and hand off.
 
-## WIP on User Pushback
+## Questions and draft status
 
-If the user questions or pushes back on an open PR, immediately mark it WIP before editing:
-1. Convert to draft (`gh pr ready --undo`) and prefix the title with `WIP:`.
-2. Confirm auto-merge is disabled.
-3. Keep draft + `WIP:` until resolved and verified, then restore ready status (`gh pr ready`) so CI re-runs cleanly.
+Answer questions and investigate concerns without changing the PR. Only change the title or draft/ready state when the user explicitly requests that specific change. Preserve existing drafts and report them as blocked. If auto-merge is enabled, pause before pushing and report it.
 
 ## Handoff Report
 

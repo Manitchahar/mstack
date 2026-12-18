@@ -17,15 +17,27 @@ if [ -d "$HOME/.t3/userdata/providers/antigravity" ]; then
   done
 fi
 
+conflicts=0
 for target in "${TARGETS[@]}"; do
   mkdir -p "$target"
   for skill in "$SKILLS_SRC"/*/; do
     name="$(basename "$skill")"
     dest="$target/$name"
-    rm -rf "$dest"
-    ln -s "$skill" "$dest"
+    if [[ -L "$dest" && "$dest" -ef "$skill" ]]; then
+      continue
+    fi
+    if [[ -e "$dest" || -L "$dest" ]]; then
+      echo "Preserving existing skill at $dest" >&2
+      conflicts=$((conflicts + 1))
+      continue
+    fi
+    # Let ln append the basename exactly once, even if dest just appeared.
+    ln -s "${skill%/}" "$target/"
   done
-  echo "Linked -> $target"
 done
+if (( conflicts )); then
+  echo "Skipped $conflicts existing paths. Review the warnings above." >&2
+  exit 1
+fi
 
 echo "Done! Installed mstack skills."
