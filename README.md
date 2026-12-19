@@ -1,6 +1,6 @@
 # mstack
 
-A set of **7 agent skills** and **5 standing rules** for **T3 Code**, **Claude Code**, **Codex**, and **Antigravity**.
+A set of **8 agent skills** and **5 standing rules** for **T3 Code**, **Claude Code**, **Codex**, and **Antigravity**.
 
 Invoke `full-stop`, `council`, and `oss-hunt` explicitly. Claude Code uses `disable-model-invocation: true` and Codex uses `policy.allow_implicit_invocation: false` in each skill's `agents/openai.yaml`. For example, use `/council` in Claude Code and `$council` in Codex. Other clients may handle discovery differently.
 
@@ -11,7 +11,8 @@ Invoke `full-stop`, `council`, and `oss-hunt` explicitly. Claude Code uses `disa
 | **`file-pr`** | *"file / open a PR"* | Writes concise, why-first PRs following the target repo's conventions and AI-disclosure policy. |
 | **`babysit-pr`** | *"babysit / watch PR"* | Watches CI and review comments via T3's native watcher or the bundled polling script. |
 | **`full-stop`** | `/full-stop` *(manual)* | End-to-end prove → review → open PR → babysit to green CI. **Never merges.** |
-| **`council`** | `/council` *(manual)* | Three independent reviewers check the change and affected callers. Blockers need a concrete failure trace or runnable reproduction. |
+| **`council`** | `/council [models]` *(manual)* | Independent multi-model reviewers (named at invocation) check the change and affected callers. Blockers need a concrete failure trace or runnable reproduction. |
+| **`neon-loop`** | *"neon loop"* | Runs an iterative second-model review loop with Gemini Neon (up to 3 rounds; 5 for security/auth) while pushing back on scope creep. |
 | **`oss-hunt`** | `/oss-hunt` *(manual)* | Finds CPU-testable, unclaimed, high-signal open issues in `vLLM`, `SGLang`, `LMDeploy`, `Cline`, `ADK`, or custom repos with duplicate-PR & policy due diligence. |
 | **`roast-check`** | Drafting posts / READMEs | Fact-checks public claims against real code/benchmarks (*"how would engineers roast this?"*), strips AI slop, and outputs a draft only. |
 | **`lab-check`** | Reviewing `.ipynb` / benches | Audits Colab/inference notebooks against native benchmark validity checks, renders visual delta vs. prior labs, and drills interview questions. |

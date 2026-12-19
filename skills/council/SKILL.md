@@ -1,12 +1,12 @@
 ---
 name: council
-description: Multi-provider adversarial code review combining 3 independent models, blast-radius analysis, and runtime-proven findings only. Invoke explicitly with /council or 'council'.
+description: Multi-provider adversarial code review combining independent models, blast-radius analysis, and runtime-proven findings only. Invoke explicitly with /council [models] or 'council'.
 disable-model-invocation: true
 ---
 
 # Council (Adversarial Multi-Model Review)
 
-Run an independent 3-provider adversarial review panel on the current diff or design, checking both **correctness** and **blast radius**, where **only findings backed by code inspection or an actual run survive**.
+Run an independent multi-model adversarial review panel on the current diff or design, checking both **correctness** and **blast radius**, where **only findings backed by code inspection or an actual run survive**.
 
 ## Preparation
 
@@ -14,7 +14,7 @@ Before spawning reviewers, address known issues and run local checks so reviewer
 
 ## Panel Composition
 
-Spawn **3 read-only delegates in parallel** from **3 distinct model providers** at high reasoning effort (or whichever models the user names). In T3 Code, use `delegate_task` with your configured cross-provider pool (e.g., Claude Opus + GPT Sol + Gemini Hydrogen — preserve the primary orchestrator account's quota if configured in global rules).
+Spawn **read-only delegates in parallel** at high reasoning effort using the **models named in the invocation** (e.g., `/council <model-1>, <model-2>, <model-3>`). If no models are named, default to **3 distinct providers** from your configured delegate pool (preserving the primary orchestrator account's quota if set in global rules). In T3 Code, use `delegate_task`.
 
 Instruct every reviewer to:
 1. **Hunt real bugs & invariants:** Find logic bugs, edge cases, race conditions, state corruption, and security issues.
@@ -24,7 +24,7 @@ Instruct every reviewer to:
 
 ## Running Rounds
 
-- Wait for all 3 delegates in a round to finish before editing any files.
+- Wait for all delegates in a round to finish before editing any files.
 - Independently verify every reported finding against the live code — **run the repro** for disputed findings. Drop unverified nitpicks.
 - Fix proven bugs with the smallest change possible and run a fresh round (up to 3 rounds; 5 for security/auth/data loss) until all delegates reach `N/10` (default `9/10`) or report zero proven blockers.
 - **Anti-scope-creep stop:** If review fixes start inflating PR scope meaningfully, stop and ask the user.
@@ -38,9 +38,9 @@ Present a concise delta-first summary of proven bugs fixed vs. dismissed nits, p
 
 | Delegate | Round 1 | Round 2 | Key Proven Finding |
 | --- | --- | --- | --- |
-| Claude Opus | 7/10 | 9/10 | ... |
-| GPT Sol | 8/10 | 10/10 | ... |
-| Gemini Hydrogen | 7/10 | 9/10 | ... |
+| `<model-1>` | 7/10 | 9/10 | ... |
+| `<model-2>` | 8/10 | 10/10 | ... |
+| `<model-3>` | 7/10 | 9/10 | ... |
 ```
 
 Write `no score` if a delegate omits one; never invent scores. If a PR is open and the target repo welcomes it, update the PR description with the table instead of posting extra comments.
