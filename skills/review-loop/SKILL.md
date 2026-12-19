@@ -1,9 +1,9 @@
 ---
-name: neon-loop
-description: Use when the user says "neon loop" or /neon-loop.
+name: review-loop
+description: Run a code review and fix loop for "review MODEL", "loop MODEL", or an explicit review-loop invocation. Ordinary review requests and scheduling are out of scope.
 ---
 
-# neon-loop
+# Review loop
 
 Have a second model review your code in a loop before (or after) opening a PR.
 
@@ -13,9 +13,14 @@ immediately.
 
 ## Reviewer
 
-Use Google's latest Gemini Neon model (via `delegate_task` with `role: "review"` in
-T3 Code, or a native Neon subagent outside T3), unless the user names another
-model. One reviewer at a time; it must not start subagents.
+Use the named reviewer. Resolve its ID or unambiguous
+short name against the host's live models, respecting provider and quota rules.
+Prefer an exact ID. If missing, ambiguous or unavailable, ask for a choice
+before editing or starting a review. Never silently substitute a model.
+
+Use one read-only reviewer at a time, with the same model and provider every
+round. Use the host's supported delegation route (in T3, `delegate_task` with
+`role: "review"` when switching providers or accounts, or when required by the host). No nested delegation.
 
 ## Budget
 
@@ -87,7 +92,7 @@ each old ID as `resolved` or `still open: <reason>`.
 Do not push during the loop. Push after approval only if asked. When pushing to
 a PR, add above the model blurb:
 
-`Reviewed with neon-loop: <N> rounds with <model display name>. Verdict: approved.`
+`Reviewed with review-loop: <N> rounds with <model display name>. Verdict: approved.`
 
 Summarize: rounds, model used, diff size before/after, what changed, declined
 findings, and whether you pushed.
