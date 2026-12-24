@@ -14,15 +14,42 @@ $Targets = @(
   (Join-Path $env:USERPROFILE ".gemini\antigravity\skills")
 )
 
+# Antigravity's skill scanner skips Windows NTFS junctions, so these targets
+# must always receive real copied directories.
+$CopyOnlyTargets = @(
+  (Join-Path $env:USERPROFILE ".gemini\config\skills")
+)
+
 # Also discover any T3 Code Antigravity provider config/skills directories
 $T3AgyRoot = Join-Path $env:USERPROFILE ".t3\userdata\providers\antigravity"
 if (Test-Path $T3AgyRoot) {
   Get-ChildItem -Path $T3AgyRoot -Directory | ForEach-Object {
     $cfgSkills = Join-Path $_.FullName "config\skills"
     if (Test-Path (Join-Path $_.FullName "config")) {
-      $Targets += $cfgSkills
+      $CopyOnlyTargets += $cfgSkills
     }
   }
+}
+
+$Targets += $CopyOnlyTargets
+
+function Test-DirEqual {
+  param([string]$SrcDir, [string]$DstDir)
+  $srcRoot = [IO.Path]::GetFullPath($SrcDir).TrimEnd('\') + '\'
+  $dstRoot = [IO.Path]::GetFullPath($DstDir).TrimEnd('\') + '\'
+  $srcFiles = @(Get-ChildItem -LiteralPath $SrcDir -File -Recurse | Sort-Object FullName)
+  $dstFiles = @(Get-ChildItem -LiteralPath $DstDir -File -Recurse | Sort-Object FullName)
+  if ($srcFiles.Count -ne $dstFiles.Count) { return $false }
+  for ($i = 0; $i -lt $srcFiles.Count; $i++) {
+    $relSrc = $srcFiles[$i].FullName.Substring($srcRoot.Length)
+    $relDst = $dstFiles[$i].FullName.Substring($dstRoot.Length)
+    if ($relSrc -ne $relDst) { return $false }
+    if ((Get-FileHash -LiteralPath $srcFiles[$i].FullName -Algorithm SHA256).Hash -ne
+        (Get-FileHash -LiteralPath $dstFiles[$i].FullName -Algorithm SHA256).Hash) {
+      return $false
+    }
+  }
+  return $true
 }
 
 $SkillDirs = Get-ChildItem -LiteralPath $SkillsSrc -Directory
@@ -30,17 +57,25 @@ $conflicts = 0
 Write-Host "Installing $($SkillDirs.Count) mstack skills from $SkillsSrc" -ForegroundColor Cyan
 
 foreach ($t in $Targets) {
+  $useCopy = $Copy -or ($CopyOnlyTargets -contains $t)
   [IO.Directory]::CreateDirectory($t) | Out-Null
   foreach ($s in $SkillDirs) {
     $dest = Join-Path $t $s.Name
     $item = Get-Item -LiteralPath $dest -Force -ErrorAction SilentlyContinue
     if ($item) {
-      if (!$Copy -and $item.LinkType -and $item.Target -contains $s.FullName) { continue }
-      Write-Warning "Preserving existing skill at $dest"
-      $conflicts++
-      continue
+      $isOwnJunction = $item.LinkType -and ($item.Target -contains $s.FullName)
+      if (!$useCopy -and $isOwnJunction) { continue }
+      if ($useCopy -and $isOwnJunction) {
+        [IO.Directory]::Delete($dest, $false)
+      } elseif ($useCopy -and !$item.LinkType -and (Test-DirEqual $s.FullName $dest)) {
+        continue
+      } else {
+        Write-Warning "Preserving existing skill at $dest"
+        $conflicts++
+        continue
+      }
     }
-    if ($Copy) {
+    if ($useCopy) {
       # Directory.Move fails if another installer has claimed the destination.
       $stage = Join-Path $t (".mstack-" + [guid]::NewGuid().ToString("N"))
       New-Item -ItemType Directory -Path $stage | Out-Null

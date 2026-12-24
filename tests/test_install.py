@@ -57,6 +57,19 @@ class Install(unittest.TestCase):
         self.assertEqual(marker.read_text(), "my customized copy")
         self.assertFalse(list(self.skills.glob(".mstack-*")))
 
+    @unittest.skipUnless(os.name == "nt", "Windows")
+    def test_windows_antigravity_copies(self):
+        t3_cfg = self.home / ".t3/userdata/providers/antigravity/acct1/config"
+        t3_cfg.mkdir(parents=True)
+        cmd = ["powershell.exe", "-NoProfile", "-File", "scripts/install.ps1"]
+        self.run_installer(cmd, 0)
+        self.run_installer(cmd, 0)
+        for root in (self.home / ".gemini/config/skills", t3_cfg / "skills"):
+            target = root / "file-pr"
+            self.assertTrue((target / "SKILL.md").is_file())
+            self.assertFalse(target.is_junction())
+            self.assertFalse(target.is_symlink())
+
     @unittest.skipUnless(os.name == "posix" and shutil.which("bash"), "Unix")
     def test_bash(self):
         cmd = ["bash", "scripts/install.sh"]

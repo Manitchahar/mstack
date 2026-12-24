@@ -1,14 +1,15 @@
 # mstack
 
-A set of **9 agent skills** and **5 standing rules** for **T3 Code**, **Claude Code**, **Codex**, and **Antigravity**.
+A set of **10 agent skills** and **5 standing rules** for **T3 Code**, **Claude Code**, **Codex**, and **Antigravity**.
 
-Invoke `full-stop`, `council`, and `oss-hunt` explicitly. Claude Code uses `disable-model-invocation: true` and Codex uses `policy.allow_implicit_invocation: false` in each skill's `agents/openai.yaml`. For example, use `/council` in Claude Code and `$council` in Codex. Other clients may handle discovery differently.
+Invoke `eval-skill`, `full-stop`, `council`, and `oss-hunt` explicitly. Claude Code uses `disable-model-invocation: true` and Codex uses `policy.allow_implicit_invocation: false` in each skill's `agents/openai.yaml`. For example, use `/council` in Claude Code and `$council` in Codex. Other clients may handle discovery differently.
 
 ## Skills
 
 | Skill | Trigger | What it does |
 | :--- | :--- | :--- |
-| **`catch-up`** | *"catch me up"* | Checks the thread against current files and GitHub, then summarizes what changed, what remains and the best next step. **Read-only.** |
+| **`eval-skill`** | `/eval-skill <skill>` *(manual)* | Compares a skill with a baseline on the same tasks using repeated runs, blind grading and saved evidence. |
+| **`catch-up`** | *"catch me up"* | Checks the thread, or all your open PRs, against current files and GitHub, then summarizes what changed, what remains and the best next step. **Read-only.** |
 | **`file-pr`** | *"file / open a PR"* | Writes concise, why-first PRs following the target repo's conventions and AI-disclosure policy. |
 | **`babysit-pr`** | *"babysit / watch PR"* | Watches CI and review comments via T3's native watcher or the bundled polling script. |
 | **`full-stop`** | `/full-stop` *(manual)* | End-to-end prove → review → open PR → babysit to green CI. **Never merges.** |
@@ -65,6 +66,8 @@ Run `python -B -m unittest discover -s tests -v`. Installer tests use disposable
 Outside T3, `pr-wait` defaults to `ready` and checks the PR head, CI, approvals, threads and merge state. A repository needs no review bot. When Greptile or Macroscope is present, a failed check or stale review blocks readiness. Missing checks after five polls return an unknown result. Use `--until green` for the CI condition alone.
 
 ## Credits
+
+- Skill evaluation method adapted from [sorrycc/skills](https://github.com/sorrycc/skills/tree/46dcafce7ec7a8a0ba3524a4647b370661a09465/skills/eval-skill) ([MIT notice](skills/eval-skill/LICENSE)).
 
 - PR lifecycle & council foundation adapted from Theo Browne's [`t3dotgg/tstack`](https://github.com/t3dotgg/tstack).
 - Runtime-proven adversarial review, blast-radius, benchmark-vetting, and unslop ideas adapted from Lauren Tan's [`cursor/plugins/pstack`](https://github.com/cursor/plugins/tree/main/pstack).
