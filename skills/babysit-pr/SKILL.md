@@ -10,7 +10,7 @@ description: Monitor an open GitHub pull request through CI checks and review co
 Never write custom `sleep` or polling loops. Use one watcher per PR:
 
 - **In T3 Code:** Handle any current failing checks or review comments first, then call `watch_pull_request` and end your turn. Always call `unwatch_pull_request` before handing off, blocking, asking a question, or when no open PR exists.
-- **Outside T3 Code:** Run `python3 scripts/pr-wait <pr> [--repo owner/name] [--until ready|green|any-change]` from this skill's directory. Exit 0 means the requested condition was met or the PR merged. Exit 1 needs attention, and 2 indicates bad input or another watcher. Default `ready` checks live merge and review state. It requires no specific bot. Active Greptile and Macroscope checks must pass. Missing required checks or no CI after five polls means CI is unknown.
+- **Outside T3 Code:** Run `python3 scripts/pr-wait <pr> [--repo owner/name] [--until ready|green|any-change]` from this skill's directory (on Windows, use `python` instead of `python3`). Exit 0 means the requested condition was met or the PR merged. Exit 1 needs attention, and 2 indicates bad input or another watcher. Default `ready` checks live merge and review state. It requires no specific bot. Active Greptile and Macroscope checks must pass. Missing required checks or no CI after five polls means CI is unknown.
 
 If a wake needs no action, stay silent. If GraphQL rate limits trigger (`gh api rate_limit --jq .resources.graphql`), fall back to REST (`gh api repos/<owner>/<repo>/pulls/<n>` and `.../commits/<sha>/check-runs`).
 

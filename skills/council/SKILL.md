@@ -43,4 +43,4 @@ Present a concise delta-first summary of proven bugs fixed vs. dismissed nits, p
 | `<model-3>` | 7/10 | 9/10 | ... |
 ```
 
-Write `no score` if a delegate omits one; never invent scores. If a PR is open and the target repo welcomes it, update the PR description with the table instead of posting extra comments.
+Write `no score` if a delegate omits one; never invent scores. If a PR is open and the target repo's rules require AI disclosure, update the PR description with the table instead of posting extra comments.

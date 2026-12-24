@@ -17,9 +17,10 @@ Complete the task end-to-end until the PR is green and ready for human merge. **
 
 1. **Finish the change:** Ensure you are on a feature branch (not `main`). Make the smallest change that solves the goal and delete any superseded dead code.
 2. **Prove it at runtime:** Run the real app/CLI/tests on realistic inputs (not mocks alone). Lock real bug fixes with a focused regression or property test when it fits the repo's testing bar.
-3. **Open the PR:** Check against the latest target branch, then follow `file-pr` (respecting the repo's template and AI-disclosure policy).
-4. **Babysit to green:** Follow `babysit-pr` (`watch_pull_request` in T3 Code, or `pr-wait` outside T3) to monitor CI and review comments. Prove every follow-up fix locally before pushing.
-5. **Stop at the gate:** Verify on live GitHub that the PR is open, up to date with base, mergeable, not draft/`WIP:`, auto-merge is off, required checks are green, and review threads are addressed. Unwatch and hand off.
+3. **Review the diff:** If the user named a reviewer model, run `review-loop` with it. Otherwise, review the full diff yourself. Fix proven bugs and rerun the affected checks.
+4. **Open the PR:** Check against the latest target branch, then follow `file-pr` (respecting the repo's template and AI-disclosure policy).
+5. **Babysit to green:** Follow `babysit-pr` (`watch_pull_request` in T3 Code, or `pr-wait` outside T3) to monitor CI and review comments. Prove every follow-up fix locally before pushing.
+6. **Stop at the gate:** Verify on live GitHub that the PR is open, up to date with base, mergeable, not draft/`WIP:`, auto-merge is off, required checks are green, and review threads are addressed. Unwatch and hand off.
 
 ## Questions and draft status
 
