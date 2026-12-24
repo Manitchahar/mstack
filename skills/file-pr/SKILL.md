@@ -23,6 +23,7 @@ Include a brief **Verification** section showing real proof (command output, bef
 ## AI Disclosure & Hygiene
 
 - Follow the target repository's `CONTRIBUTING.md` and PR template policy on AI attribution verbatim. If the repo requires AI disclosure, note the human-readable model name and harness (e.g., `Created with <model> in <harness>.`). Never fabricate or hide required disclosure.
+- If the repo requires DCO, check that every commit has a `Signed-off-by` line before opening the PR. Sign off only with the user's approval, because it is their legal statement.
 - Scan the title, body, diff, and attachments for secrets, local paths, or private details before submitting.
 
 ## Creating the PR

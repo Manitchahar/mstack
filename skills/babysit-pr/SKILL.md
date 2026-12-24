@@ -18,7 +18,7 @@ If a wake needs no action, stay silent. If GraphQL rate limits trigger (`gh api 
 
 - Act only on checks and comments newer than the latest push.
 - Verify every bot or reviewer finding against actual code before editing; separate real regressions from CI flakes.
-- Advisory bots (e.g., CodeRabbit): fix real bugs they surface, never block readiness on nits.
+- Advisory bots (e.g., CodeRabbit): fix real bugs they surface, never block readiness on nits. If the user names a bot, the PR is not ready until that bot has reviewed the latest head and its valid findings are fixed. `pr-wait` does not wait for CodeRabbit, so check its latest review directly.
 - Monitoring alone does not authorize posting, resolving threads, pushing, or changing PR state. For authorized replies, follow the repo's AI-disclosure policy.
 - Keep diffs tight: prove every fix locally before pushing. If review fixes start inflating PR scope meaningfully, stop, unwatch, and check with the user.
 
