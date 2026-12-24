@@ -1,5 +1,7 @@
 param(
-  [switch]$Copy
+  [switch]$Copy,
+  # Back up and replace copied skills that differ from this checkout.
+  [switch]$Update
 )
 
 $ErrorActionPreference = "Stop"
@@ -54,6 +56,7 @@ function Test-DirEqual {
 
 $SkillDirs = Get-ChildItem -LiteralPath $SkillsSrc -Directory
 $conflicts = 0
+$BackupRoot = Join-Path $env:USERPROFILE (".mstack-backup\" + (Get-Date -Format "yyyyMMdd-HHmmss-fff"))
 Write-Host "Installing $($SkillDirs.Count) mstack skills from $SkillsSrc" -ForegroundColor Cyan
 
 foreach ($t in $Targets) {
@@ -61,6 +64,7 @@ foreach ($t in $Targets) {
   [IO.Directory]::CreateDirectory($t) | Out-Null
   foreach ($s in $SkillDirs) {
     $dest = Join-Path $t $s.Name
+    $backup = $null
     $item = Get-Item -LiteralPath $dest -Force -ErrorAction SilentlyContinue
     if ($item) {
       $isOwnJunction = $item.LinkType -and ($item.Target -contains $s.FullName)
@@ -69,6 +73,8 @@ foreach ($t in $Targets) {
         [IO.Directory]::Delete($dest, $false)
       } elseif ($useCopy -and !$item.LinkType -and (Test-DirEqual $s.FullName $dest)) {
         continue
+      } elseif ($Update -and $useCopy -and !$item.LinkType) {
+        $backup = Join-Path (Join-Path $BackupRoot $t.Substring($env:USERPROFILE.Length).TrimStart('\')) $s.Name
       } else {
         Write-Warning "Preserving existing skill at $dest"
         $conflicts++
@@ -81,7 +87,17 @@ foreach ($t in $Targets) {
       New-Item -ItemType Directory -Path $stage | Out-Null
       try {
         Copy-Item -LiteralPath $s.FullName -Destination $stage -Recurse
-        [IO.Directory]::Move((Join-Path $stage $s.Name), $dest)
+        if ($backup) {
+          [IO.Directory]::CreateDirectory((Split-Path $backup -Parent)) | Out-Null
+          [IO.Directory]::Move($dest, $backup)
+        }
+        try {
+          [IO.Directory]::Move((Join-Path $stage $s.Name), $dest)
+        } catch {
+          if ($backup -and !(Test-Path -LiteralPath $dest)) { [IO.Directory]::Move($backup, $dest) }
+          throw
+        }
+        if ($backup) { Write-Host "Updated $dest" }
       } finally {
         if ((Resolve-Path -LiteralPath $stage).Path -eq [IO.Path]::GetFullPath($stage) -and
             (Split-Path $stage -Parent) -eq $t -and !(Get-Item -Force -LiteralPath $stage).LinkType) {
@@ -95,5 +111,6 @@ foreach ($t in $Targets) {
   }
 }
 
+if (Test-Path -LiteralPath $BackupRoot) { Write-Host "Old copies saved in $BackupRoot" }
 if ($conflicts) { throw "Skipped $conflicts existing paths. Review the warnings above." }
 Write-Host "`nDone! Installed skills: $($SkillDirs.Name -join ', ')" -ForegroundColor Cyan

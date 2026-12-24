@@ -35,6 +35,8 @@ git clone https://github.com/Manitchahar/mstack.git
 .\mstack\scripts\install.ps1
 ```
 
+Antigravity cannot read junctions, so it gets real copies. After you change or pull skills, refresh them with `.\scripts\install.ps1 -Update`. Old copies move to `~/.mstack-backup`.
+
 ### macOS / Linux
 ```bash
 git clone https://github.com/Manitchahar/mstack.git

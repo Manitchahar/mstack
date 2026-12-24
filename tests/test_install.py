@@ -70,6 +70,19 @@ class Install(unittest.TestCase):
             self.assertFalse(target.is_junction())
             self.assertFalse(target.is_symlink())
 
+    @unittest.skipUnless(os.name == "nt", "Windows")
+    def test_windows_update_backs_up_copies(self):
+        cmd = ["powershell.exe", "-NoProfile", "-File", "scripts/install.ps1"]
+        self.run_installer(cmd, 0)
+        skill = self.home / ".gemini/config/skills/file-pr/SKILL.md"
+        skill.write_text("old copy")
+        self.run_installer(cmd, 1)
+        self.assertEqual(skill.read_text(), "old copy")
+        self.run_installer(cmd + ["-Update"], 0)
+        self.assertEqual(skill.read_bytes(), (ROOT / "skills/file-pr/SKILL.md").read_bytes())
+        saved = list((self.home / ".mstack-backup").glob("*/.gemini/config/skills/file-pr/SKILL.md"))
+        self.assertEqual([p.read_text() for p in saved], ["old copy"])
+
     @unittest.skipUnless(os.name == "posix" and shutil.which("bash"), "Unix")
     def test_bash(self):
         cmd = ["bash", "scripts/install.sh"]
