@@ -26,6 +26,7 @@ Find real, mergeable open-source issues worth solving — filtering out traps be
    - **Duplicate PR check:** Search open and recently closed PRs (`gh pr list --repo <owner/repo> --search "<issue-id or keywords>" --state all`) to confirm nobody already opened a fix PR or claimed it in issue comments.
    - **Maintainer signal:** Check if a core maintainer acknowledged the bug or commented on the desired fix direction.
    - **Local testability:** Verify the affected file/module exists on current `main` and can be unit-tested on CPU.
+   - **One environment per repo:** Read the code first. Build an environment only for issues that pass the duplicate and maintainer checks. The lead creates at most one venv per repo, before any fan-out, and gives its path to every worker on that repo. Run one large install (such as `torch`) at a time across all workers. Give each worker its own checkout and select it with `PYTHONPATH`. If an issue needs other pinned versions, make a separate venv for it.
    - **Repo policy check:** Read `CONTRIBUTING.md` and `.github/PULL_REQUEST_TEMPLATE*` for AI-disclosure rules, DCO/CLA, and testing requirements.
 
 3. **Rank Top 5 Shortlist:**

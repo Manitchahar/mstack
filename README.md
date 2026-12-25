@@ -1,6 +1,6 @@
 # mstack
 
-A set of **10 agent skills** and **5 standing rules** for **T3 Code**, **Claude Code**, **Codex**, and **Antigravity**.
+A set of **10 agent skills** and **6 standing rules** for **T3 Code**, **Claude Code**, **Codex**, and **Antigravity**.
 
 Invoke `eval-skill`, `full-stop`, `council`, and `oss-hunt` explicitly. Claude Code uses `disable-model-invocation: true` and Codex uses `policy.allow_implicit_invocation: false` in each skill's `agents/openai.yaml`. For example, use `/council` in Claude Code and `$council` in Codex. Other clients may handle discovery differently.
 
@@ -45,7 +45,7 @@ bash ./mstack/scripts/install.sh
 
 ## Standing Rules & Guardrails
 
-See [`rules/standing-directions.md`](rules/standing-directions.md) for the 5 minimal global rules.
+See [`rules/standing-directions.md`](rules/standing-directions.md) for the 6 minimal global rules.
 
 These optional Claude Code rules in `~/.claude/settings.json` block selected shell commands. Use repository branch protection to enforce merge restrictions across clients.
 
