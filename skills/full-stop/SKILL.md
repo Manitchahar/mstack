@@ -12,6 +12,7 @@ Complete the task end-to-end until the PR is green and ready for human merge. **
 
 - Work only on the requested feature branch. Check the actual base and remote before pushing. Ask before rewriting shared history. This workflow cannot grant extra permissions.
 - **Strictly forbidden:** merging, enabling auto-merge, entering a merge queue, pushing directly to `main`/`master`, or delegating a merge. Confirm auto-merge is off before starting and before every push.
+- **Leave no processes behind:** Stopping a background task may not stop its child processes, mainly on Windows. After you stop a test run or it times out, list the processes whose command line contains your own scratch or worktree path. End only those and their children, then confirm that none remain. Never end a process you did not start.
 
 ## Pipeline
 

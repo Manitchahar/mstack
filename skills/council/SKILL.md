@@ -12,6 +12,8 @@ Run an independent multi-model adversarial review panel on the current diff or d
 
 Before spawning reviewers, address known issues and run local checks so reviewers aren't wasting rounds on obvious breakage.
 
+Wait for those checks to exit before you spawn reviewers. Then check free RAM and CPU. If less than about 3 GB of RAM is free or the CPU is full, let your own work finish first or start the reviewers one after another. Keep the same number of reviewers and the same tests.
+
 ## Panel Composition
 
 Spawn **read-only delegates in parallel** at high reasoning effort using the **models named in the invocation** (e.g., `/council <model-1>, <model-2>, <model-3>`). If no models are named, default to **3 distinct providers** from your configured delegate pool (preserving the primary orchestrator account's quota if set in global rules). In T3 Code, use `delegate_task`.
