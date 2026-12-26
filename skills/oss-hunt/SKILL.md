@@ -1,6 +1,6 @@
 ---
 name: oss-hunt
-description: Find high-signal, CPU-friendly, unclaimed open-source issues in LLM inference and AI repos (vLLM, SGLang, LMDeploy, Cline, ADK, or user-specified repos) with due diligence before claiming. Invoke explicitly with /oss-hunt.
+description: Find high-signal, CPU-friendly, unclaimed open-source issues in LLM inference and AI repos (vLLM, SGLang, LMDeploy, AIPerf, NIXL, Mooncake, Cline, ADK, or user-specified repos) with due diligence before claiming. Invoke explicitly with /oss-hunt.
 disable-model-invocation: true
 ---
 
@@ -13,6 +13,9 @@ Find real, mergeable open-source issues worth solving — filtering out traps be
 - `vllm-project/vllm`
 - `sgl-project/sglang`
 - `InternLM/lmdeploy`
+- `ai-dynamo/aiperf` (DCO sign-off)
+- `ai-dynamo/nixl` (DCO sign-off)
+- `kvcache-ai/Mooncake` (DCO sign-off; AI-assistance disclosure in the PR template is required)
 - `cline/cline`
 - `google/adk-python`
 
