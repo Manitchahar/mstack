@@ -1,8 +1,8 @@
 # mstack
 
-A set of **11 agent skills** and **5 standing rules** for **T3 Code**, **Claude Code**, **Codex**, and **Antigravity**.
+A set of **12 agent skills** and **5 standing rules** for **T3 Code**, **Claude Code**, **Codex**, and **Antigravity**.
 
-Invoke `eval-skill`, `full-stop`, `council`, and `oss-hunt` explicitly. Claude Code uses `disable-model-invocation: true` and Codex uses `policy.allow_implicit_invocation: false` in each skill's `agents/openai.yaml`. For example, use `/council` in Claude Code and `$council` in Codex. Other clients may handle discovery differently.
+Invoke `eval-skill`, `full-stop`, `council`, `oss-hunt`, and `public` explicitly. Claude Code uses `disable-model-invocation: true` and Codex uses `policy.allow_implicit_invocation: false` in each skill's `agents/openai.yaml`. For example, use `/council` in Claude Code and `$council` in Codex. Other clients may handle discovery differently.
 
 ## Skills
 
@@ -17,6 +17,7 @@ Invoke `eval-skill`, `full-stop`, `council`, and `oss-hunt` explicitly. Claude C
 | **`review-loop`** | `review <model>` | Uses one named reviewer for up to 3 rounds, or 5 for higher-risk changes. Accepts an exact model ID or a clear short name. |
 | **`oss-hunt`** | `/oss-hunt` *(manual)* | Finds CPU-testable, unclaimed, high-signal open issues in `vLLM`, `SGLang`, `LMDeploy`, `AIPerf`, `NIXL`, `Mooncake`, `Cline`, `ADK`, or custom repos with duplicate-PR & policy due diligence. |
 | **`roast-check`** | Drafting posts / READMEs | Fact-checks public claims against real code/benchmarks (*"how would engineers roast this?"*), strips AI slop, and outputs a draft only. |
+| **`public`** | `/public [topic]` *(manual)* | Turns a real result into one strong chart and a short message, then posts it on X and LinkedIn in your open tabs. `redo` and `draft` modes. |
 | **`lab-check`** | Reviewing `.ipynb` / benches | Audits Colab/inference notebooks against native benchmark validity checks, renders visual delta vs. prior labs, and drills interview questions. |
 | **`cloud-offload`** | *"run this in the cloud"* | Picks Kaggle, Google Cloud Shell, Colab or Antigravity Remote Agents for heavy builds, tests and GPU jobs, checks quota first and cleans up after. |
 
