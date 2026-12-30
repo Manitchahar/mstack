@@ -1,6 +1,6 @@
 ---
 name: cloud-offload
-description: Pick the right cloud machine and run builds, tests, scripts, benchmarks, or GPU jobs off this PC using Kaggle CLI (free CPU or T4 x2), Google Cloud Shell (free Linux CPU via temp SSH), Google Colab CLI (compute-unit GPUs/TPUs/SSH), or Antigravity Remote Agents. Use when the user asks to offload work, save local RAM/CPU, run something in the cloud, check cloud quotas, or pick between Kaggle, Cloud Shell, Colab, AGY Remote Agents, or Oracle Cloud Always Free.
+description: Pick the right cloud machine and run builds, tests, scripts, benchmarks, or GPU jobs off this PC using Kaggle CLI (free CPU or T4 x2), Google Cloud Shell (free Linux CPU via temp SSH), Google Colab CLI (compute-unit GPUs/TPUs/SSH), Antigravity Remote Agents, or the small Linux VM inside Gemini Task mode. Use when the user asks to offload work, save local RAM/CPU, run something in the cloud, check cloud quotas, or pick between Kaggle, Cloud Shell, Colab, AGY Remote Agents, or Oracle Cloud Always Free.
 ---
 
 # Cloud Offload
@@ -16,6 +16,7 @@ Offload heavy work from this PC using the cheapest verified cloud machine that f
 | **Google Cloud Shell** | `gcloud.cmd` (signed-in CLI) | 4 logical CPUs, 15.6 GB RAM, ~4.5 GB free `$HOME` (Linux x86_64) | Free, `50h/week` (40 min idle stop, 12 hr max) | Quick interactive Linux commands, small builds/tests (Python, Node, GCC, Rust, Java, Docker, Git) |
 | **Google Colab** | `colab.exe 0.8.1` (signed-in CLI) | CPU, `T4`/`L4`/`G4`/`H100`/`A100`, TPU (`V5E1`/`V6E1`), `--high-mem` | Spends compute units (check the live balance with `colab usage`) | L4/A100/H100, high-RAM, or interactive SSH (`colab ssh --proxy-mode`) |
 | **AGY Remote Agents** | `agy 1.6.4` (`--remote-agent`) | Google-managed cloud sandbox | Free tier baseline models + weekly quota | Long Antigravity-only coding tasks (user runs interactively) |
+| **Gemini remote computer** | A Gemini web agent in Task mode | 2 vCPUs, ~8 GB RAM, 20 GB disk, no GPU, **no internet by default** | Included with Gemini Task mode; uses that account's Gemini limits | Small self-contained scripts and calculations with no installs |
 | **Oracle Always Free** | Needs sign-up | 2 OCPUs, 12 GB RAM (`VM.Standard.A1.Flex`, ARM64 Linux) | Free after real card verification (~$1 hold) | Future always-on remote T3 Code host |
 
 **Default order:**
@@ -23,7 +24,8 @@ Offload heavy work from this PC using the cheapest verified cloud machine that f
 2. **Quick Linux commands / small builds:** Google Cloud Shell.
 3. **Free T4 ×2 GPU jobs:** Kaggle GPU (`"machine_shape": "NvidiaTeslaT4"`).
 4. **L4/A100/H100, high-RAM, or real SSH dev VM:** Google Colab (confirm with the user before spending compute units).
-5. **Long Antigravity coding tasks:** Tell the user to launch `agy --remote-agent` or [antigravity.google](https://antigravity.google).
+5. **Small offline script, when a Gemini web agent is already available:** Gemini remote computer.
+6. **Long Antigravity coding tasks:** Tell the user to launch `agy --remote-agent` or [antigravity.google](https://antigravity.google).
 
 ## Step 2: Run Workflows
 
@@ -57,6 +59,11 @@ Offload heavy work from this PC using the cheapest verified cloud machine that f
 - `--remote-agent` does **not** support `--print` yet, and `agy acp` has no `--remote-agent` flag.
 - Tell the user to launch it interactively via [antigravity.google](https://antigravity.google) or `agy --remote-agent` (`--new-project`, `--project "<name>"`, `-c`, or `agy agentview --remote-agent`).
 - Do **not** confuse `--remote-agent` with `--remote-control` (Remote Control runs locally and saves no PC RAM).
+
+### Gemini Remote Computer
+- Only a Gemini agent can reach it, so delegate the job. Use the prompt and checks in [gemini-remote-computer.md](./references/gemini-remote-computer.md).
+- Name the tool: `execute_bash` runs on Google's VM, but the AGY-Gemini connector's `run_command` runs on **this PC**.
+- Do not use it for repo test suites or installs. It has no internet by default.
 
 ## Step 3: Guardrails
 
