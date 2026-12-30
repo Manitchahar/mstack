@@ -1,0 +1,6 @@
+interface:
+  display_name: "Dash"
+  short_description: "Tune LLM inference within hardware and quality limits"
+  default_prompt: "$dash"
+policy:
+  allow_implicit_invocation: true
